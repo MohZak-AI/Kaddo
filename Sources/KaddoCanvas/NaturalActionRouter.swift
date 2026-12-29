@@ -48,6 +48,11 @@ enum NaturalActionRouter {
         }
         if let v = capture(prefix + #"(?:focus on|work on|start focusing on) task (\d+)[.!?]?$"#) { return "/focus " + v[0] }
         if let v = capture(prefix + #"mark task (\d+) (?:done|complete|completed)[.!?]?$"#) { return "/done " + v[0] }
+        if let v = capture(prefix + #"(?:rename|retitle) task (\d+) to (.+?)[.!?]?$"#) { return "/edit \(v[0]) title \(v[1])" }
+        if let v = capture(prefix + #"(?:move|change|set|reschedule) task (\d+)(?:'s|’s)? (?:due date |deadline |date )?to (today|tomorrow|\d{4}-\d{2}-\d{2})[.!?]?$"#) {
+            return "/edit \(v[0]) due \(v[1].lowercased())"
+        }
+        if let v = capture(prefix + #"(?:change|set) task (\d+) (?:to )?(\d+) (?:minutes?|mins?)[.!?]?$"#) { return "/edit \(v[0]) minutes \(v[1])" }
         if let v = capture(prefix + #"(?:remove|delete) (task|class|note|card|reminder) (\d+)[.!?]?$"#) {
             return "/remove " + v[0].lowercased() + " " + v[1]
         }

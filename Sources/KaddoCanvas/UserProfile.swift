@@ -5,8 +5,8 @@ public enum ProfileField: String, Codable, CaseIterable, Sendable {
 
     var question: String {
         switch self {
-        case .name: return "Hey, I’m Kaddo What should I call you?"
-        case .birthday: return "When’s your birthday? Just the month and day, like March 12 or 03-12 — no year needed"
+        case .name: return "Hey, I’m Kaddo. What should I call you?"
+        case .birthday: return "When’s your birthday? Just the month and day, like March 12 or 03-12 — no year needed."
         case .subjects: return "What subjects or courses are you studying?"
         case .goal: return "What’s one goal you’re working toward right now?"
         case .interests: return "What do you enjoy outside studying?"

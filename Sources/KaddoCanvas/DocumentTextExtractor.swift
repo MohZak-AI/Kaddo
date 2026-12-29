@@ -11,7 +11,7 @@ public enum DocumentImportError: Error, Equatable, LocalizedError, Sendable {
         case .unreadableFile: "The document could not be read."
         case .invalidDocument: "The document is damaged, encrypted, or unsupported."
         case .documentTooLarge: "The document exceeds the import limits."
-        case .noExtractableText: "No readable text was found. Local text recognition could not read this file."
+        case .noExtractableText: "No readable text was found. Check that the file isn’t empty. If it’s a scan or photo, on-device text recognition couldn’t read it."
         case .memoryLimitReached: "Document memory is full. Clear documents before importing more."
         case .importInProgress: "A document is already being imported. Try again when it finishes."
         case .invalidConfiguration: "The document chunk settings are invalid."

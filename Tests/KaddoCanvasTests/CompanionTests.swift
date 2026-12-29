@@ -211,8 +211,12 @@ final class CompanionTests: XCTestCase {
         send("Tell me something fun", c); try await finish(c)
         XCTAssertTrue(state.speechBubbleText.contains("local Ollama model"))
         XCTAssertTrue(c.coordinator.conversation.exchanges.isEmpty)
-        send(String(repeating: "x", count: 2001), c)
+        // An over-limit draft is rejected but handed back for shortening, never discarded.
+        let tooLong = String(repeating: "x", count: 2001)
+        c.presentation.query = tooLong; c.submit()
         XCTAssertTrue(state.speechBubbleText.contains("2,000"))
+        XCTAssertTrue(state.speechBubbleText.contains("2001"))
+        XCTAssertEqual(c.presentation.query, tooLong)
         send("/timer 25", c); XCTAssertEqual(state.student.timer?.remaining, 1500)
         XCTAssertTrue(http.requests.isEmpty)
     }

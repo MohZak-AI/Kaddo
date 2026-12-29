@@ -556,6 +556,19 @@ public final class AssistantCoordinator: ObservableObject {
         case .done, .focus:
             if let number = Int(text), state.student.tasks.indices.contains(number - 1) { a.id = state.student.tasks[number - 1].id }
         case .task, .note, .session, .ask, .new: a.text = text
+        case .edit:
+            // "/edit <number> <title|due|minutes|subject> <value>" from the offline router.
+            let values = text.split(maxSplits: 2, whereSeparator: \.isWhitespace).map(String.init)
+            if values.count == 3, let number = Int(values[0]), state.student.tasks.indices.contains(number - 1) {
+                a.id = state.student.tasks[number - 1].id
+                switch values[1].lowercased() {
+                case "title", "name": a.text = values[2]
+                case "subject", "course": a.category = values[2]
+                case "due", "date", "deadline": a.date = values[2]
+                case "minutes", "mins", "min", "duration": a.minutes = Int(values[2]) ?? -1
+                default: a.id = nil
+                }
+            }
         case .select_session: a.id = UUID(uuidString: text); if a.id == nil { a.title = text }
         case .remind:
             let values = text.split(maxSplits: 1, whereSeparator: \.isWhitespace)

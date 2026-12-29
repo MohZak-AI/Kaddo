@@ -30,6 +30,7 @@ public struct AgentPlatformView: View {
     @State private var workflow: AgentWorkflow?
     @State private var scheduledWorkflow: AgentWorkflow?
     @State private var webAddress = ""
+    @State private var pendingRemoval: PendingRemoval?
     public init(platform: AgentPlatform) { self.platform = platform; self.library = platform.library }
     public var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -44,13 +45,29 @@ public struct AgentPlatformView: View {
                 routines.tabItem { Label("Routines", systemImage: "clock") }
             }
             if let error = platform.error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
-            Text(platform.usesCloud() ? "Cloud AI is selected. Relevant excerpts are sent to your selected provider when answering or running a routine. Chat stays temporary." : "Ollama is selected. Excerpts and inference stay local. Chat stays temporary.")
+            Text(platform.usesCloud() ? "Cloud AI is selected. Relevant excerpts are sent to your selected provider when answering or running a routine. Chat transcripts are saved on this Mac until you use /forget." : "Ollama is selected. Excerpts and inference stay local. Chat transcripts are saved on this Mac until you use /forget.")
                 .font(.caption).foregroundStyle(.secondary)
         }.padding(24).background(Color(nsColor: .windowBackgroundColor))
         .disabled(!platform.loaded)
         .task { await platform.load() }
         .sheet(item: $workflow) { item in WorkflowEditor(platform: platform, workflow: item) }
         .sheet(item: $scheduledWorkflow) { item in RoutineEditor(platform: platform, workflow: item) }
+        // Removals cannot be undone, so each one asks first and says exactly what goes.
+        .confirmationDialog(pendingRemoval?.title ?? "", isPresented: Binding(
+            get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }),
+            titleVisibility: .visible, presenting: pendingRemoval) { removal in
+            Button(removal.confirmLabel, role: .destructive) { remove(removal) }
+            Button("Cancel", role: .cancel) {}
+        } message: { removal in Text(removal.message) }
+    }
+    private func remove(_ removal: PendingRemoval) {
+        Task {
+            switch removal {
+            case .source(let id, _): await platform.revokeSource(id)
+            case .workflow(let id, _, _): await platform.deleteWorkflow(id)
+            case .routine(let id, _): await platform.removeRoutine(id)
+            }
+        }
     }
     private var memories: some View {
         ScrollView {
@@ -97,7 +114,7 @@ public struct AgentPlatformView: View {
                             Text("Source ID: " + source.id.uuidString).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                         }
                         Spacer()
-                        Button("Remove access", role: .destructive) { Task { await platform.revokeSource(source.id) } }
+                        Button("Remove access", role: .destructive) { pendingRemoval = .source(source.id, name: source.name) }
                     }.padding(.vertical, 8)
                 }
                 if platform.data.sources.isEmpty { Text("Choose a folder or add a public web page to get started.").foregroundStyle(.secondary) }
@@ -123,7 +140,10 @@ public struct AgentPlatformView: View {
                             Button("Duplicate") { Task { await platform.duplicateWorkflow(item) } }
                             Button("Schedule…") { scheduledWorkflow = item }
                             Spacer()
-                            Button("Delete", role: .destructive) { Task { await platform.deleteWorkflow(item.id) } }
+                            Button("Delete", role: .destructive) {
+                                pendingRemoval = .workflow(item.id, name: item.name,
+                                    routines: platform.data.routines.filter { $0.workflowID == item.id }.count)
+                            }
                         }
                     }.padding(16).background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
                 }
@@ -144,7 +164,10 @@ public struct AgentPlatformView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Button("Remove", role: .destructive) { Task { await platform.removeRoutine(routine.id) } }
+                        Button("Remove", role: .destructive) {
+                            pendingRemoval = .routine(routine.id,
+                                name: platform.data.workflows.first { $0.id == routine.workflowID }?.name ?? "Missing prompt")
+                        }
                     }
                 }
                 Divider()
@@ -200,11 +223,44 @@ private struct MemoryReviewRow: View {
         .onAppear { fact = suggestion.fact }
     }
 }
+/// A removal waiting for the student's confirmation, with wording that names what will be lost.
+enum PendingRemoval: Equatable {
+    case source(UUID, name: String)
+    case workflow(UUID, name: String, routines: Int)
+    case routine(UUID, name: String)
+
+    var title: String {
+        switch self {
+        case .source(_, let name): "Remove access to “\(name)”?"
+        case .workflow(_, let name, _): "Delete the prompt “\(name)”?"
+        case .routine(_, let name): "Remove the routine for “\(name)”?"
+        }
+    }
+    var message: String {
+        switch self {
+        case .source:
+            "Kaddo will stop reading this source. Prompts and routines that relied on it will report that it is unavailable."
+        case .workflow(_, _, let routines):
+            routines == 0 ? "This can’t be undone."
+                : "This also removes \(routines) scheduled \(routines == 1 ? "routine" : "routines") that \(routines == 1 ? "uses" : "use") it. This can’t be undone."
+        case .routine:
+            "The scheduled briefing will stop running. The prompt itself stays, and earlier run results are kept."
+        }
+    }
+    var confirmLabel: String {
+        switch self {
+        case .source: "Remove access"
+        case .workflow: "Delete prompt"
+        case .routine: "Remove routine"
+        }
+    }
+}
 private struct AcceptedMemoryRow: View {
     @ObservedObject var platform: AgentPlatform
     let item: KnowledgeItem
     @State private var editing = false
     @State private var text = ""
+    @State private var confirmingDelete = false
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if editing { TextField("Memory", text: $text).textFieldStyle(.roundedBorder).accessibilityLabel("Edit accepted memory") }
@@ -219,9 +275,13 @@ private struct AcceptedMemoryRow: View {
                 }.disabled(editing && (text.isEmpty || text.count > 500))
                 if editing { Button("Cancel") { editing = false } }
                 Spacer()
-                Button("Delete", role: .destructive) { Task { await platform.deleteMemory(item.id) } }
+                Button("Delete", role: .destructive) { confirmingDelete = true }
             }
         }.padding(.vertical, 8)
+        .confirmationDialog("Delete this memory?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete memory", role: .destructive) { Task { await platform.deleteMemory(item.id) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Kaddo will stop using it in answers. This can’t be undone.") }
     }
 }
 private struct WorkflowEditor: View {

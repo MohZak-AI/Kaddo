@@ -43,6 +43,22 @@ Choose a provider in **Kaddo → AI settings…**. OpenAI and DeepSeek require y
 
 The development build is ad-hoc signed. A notarized installer is not currently provided.
 
+### First steps
+
+Kaddo lives in the macOS menu bar. Choose **Kaddo → Chat & Commands…** and type in the composer. Kaddo’s first greeting to a new student includes the same pointers. The planner commands below work without any AI model.
+
+| Type | To |
+| --- | --- |
+| `/plan` | Plan today with a few guided questions |
+| `/new`, `/assignment 2026-11-02 Biology lab report`, `/exam 2026-11-05 Calculus midterm` | Add work with a due date |
+| `/today` and `/tasks` | See what is overdue, due today, and coming up, with task numbers |
+| `/edit 1 due tomorrow` | Change a task’s title, due date, minutes, or subject |
+| `/focus 1` or `/timer 25` | Start a focus countdown |
+| `/done 1` | Complete a task |
+| `/help` | List every command |
+
+Press **+** in the composer to add a PDF, Word, text, or Markdown file, then ask about it. Document questions need a model chosen in **Kaddo → AI settings…**. The Knowledge Library and the personal agent open from the same **Kaddo** menu.
+
 ## Verify
 
 ```sh
@@ -55,7 +71,7 @@ The scripts keep build products and caches in `.build/`. See the [test plan](doc
 
 ## Data and privacy
 
-Planner data is stored under `~/Library/Application Support/Kaddo/`. The knowledge library is local SQLite. Recent casual conversation is held in memory rather than saved as a chat-history file.
+Planner data is stored under `~/Library/Application Support/Kaddo/`. The knowledge library is local SQLite. Chat transcripts are saved on this Mac, in that local database, until you clear a chat with `/forget`.
 
 When a cloud model is selected, the user message and relevant bounded context are sent to that provider. Embeddings use local Ollama. See the [knowledge-library guide](docs/knowledge-library.md) for the detailed boundaries.
 

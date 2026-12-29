@@ -41,15 +41,15 @@ The first implementation run preserved evidence on 105/105 turns but flagged fou
 
 Two OCR tests fail under the restricted sandbox but both pass with normal macOS access. The complete final suite was therefore run with normal macOS access. No OCR implementation changes were made, and no native test failures remain unresolved.
 
-- [Final native tests](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/document-followups/implementation-20261031/native-tests-macos-final.log)
-- [Focused repair tests](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/document-followups/implementation-20261031/repair-focused-tests.log)
-- [OCR with normal macOS access](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/document-followups/implementation-20261031/ocr-native-access.log)
-- [Final release build](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/document-followups/implementation-20261031/release-build-final.log)
-- [Live evaluation log](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/document-followups/implementation-20261031/live-evaluation-final.log)
-- [105-turn transcript](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/document-followups/transcripts-20261031T111405Z.jsonl)
-- [Per-turn CSV](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/document-followups/implementation-20261031/turns-final.csv)
-- [Machine-readable results](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/document-followups/implementation-20261031/results.json)
-- [Review patch](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/document-followups/implementation-20261031/changes.patch)
+- Final native tests (`native-tests-macos-final.log`)
+- Focused repair tests (`repair-focused-tests.log`)
+- OCR with normal macOS access (`ocr-native-access.log`)
+- Final release build (`release-build-final.log`)
+- Live evaluation log (`live-evaluation-final.log`)
+- 105-turn transcript (`transcripts-20261031T111405Z.jsonl`)
+- Per-turn CSV (`turns-final.csv`)
+- Machine-readable results (`results.json`)
+- Review patch (`changes.patch`)
 
 ## Manual answer review and limitations
 
@@ -59,4 +59,4 @@ A relative request such as “does that apply to the next question?” can still
 
 These results cover one synthetic document corpus and one configured cloud model. They are not claim-by-claim entailment measurements or a guarantee for arbitrary real documents. Restart, repeated resumption, Arabic routing, invalid history, revision replacement, delayed responses, background upload isolation and tool-boundary protection have deterministic native regression coverage.
 
-To use the release, quit the running Kaddo instance and launch `/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/.build/Kaddo.app`. Provider settings, planner data and uploaded knowledge remain in their existing local storage.
+To use the release, quit the running Kaddo instance and launch `.build/Kaddo.app` from the repository folder. Provider settings, planner data and uploaded knowledge remain in their existing local storage.

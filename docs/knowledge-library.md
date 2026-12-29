@@ -1,6 +1,6 @@
 # Knowledge Library
 
-Open **Knowledge Library…** from Kaddo’s menu bar menu or the chat composer’s **+** menu. Create a note, import a PDF, DOCX, UTF-8 TXT or Markdown file, search saved text, and organize it into Personal, Work, Study, General or your own categories. The window can resize and close while indexing continues. Note editors support Command-S. Extracted text remains readable when the original file moves.
+Open **Knowledge Library…** from the **Kaddo** menu in the macOS menu bar. The chat composer’s **+** button adds documents to the current chat. Create a note, import a PDF, DOCX, UTF-8 TXT or Markdown file, search saved text, and organize it into Personal, Work, Study, General or your own categories. The window can resize and close while indexing continues. Note editors support Command-S. Extracted text remains readable when the original file moves.
 
 Session uploads automatically enter the persistent library. Add a PDF, DOCX, UTF-8 TXT or Markdown file through the picker or drop it on Kaddo or a session box. The destination is captured before extraction, so switching sessions never redirects an upload. Re-uploading the same path updates that session’s saved item; the same path in another session remains independent. Extracted text and session records survive restarts, even if the original file moves. `/ask` and assignment references continue to use only the selected session’s documents.
 

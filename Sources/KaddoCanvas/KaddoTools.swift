@@ -2,7 +2,7 @@ import Foundation
 
 public enum KaddoToolName: String, CaseIterable, Codable, Sendable {
     case new, plan, reply, ask, forget, profile, today, planner, task, assignment, exam, tasks
-    case done, focus, timer, `break`, pause, resume, stop, status, sound, notifications, remove
+    case done, edit, focus, timer, `break`, pause, resume, stop, status, sound, notifications, remove
     case remind, reminders, `class`, schedule, note, notes, card, cards, quiz, reveal, next, session
     case search_knowledge, save_knowledge, update_knowledge, delete_knowledge
     case organize_knowledge, summarize_session
@@ -121,6 +121,7 @@ public enum KaddoToolCatalog {
         .init(.exam, "Save an exam deadline. date is today, tomorrow, or YYYY-MM-DD.", ["text": "string", "date": "string"]),
         .init(.tasks, "Read tasks."),
         .init(.done, "Complete a task by stable id; read_state tasks first if needed.", ["id": "string"]),
+        .init(.edit, "Change an existing task by stable id, keeping its identity and completion state. Supply only the fields to change and null for the rest: text is the new title, category the subject, date is today, tomorrow, YYYY-MM-DD, or none to clear the deadline, minutes is the 1–720 focus duration. Read tasks first; clarify ambiguous targets.", ["id": "string", "text": "string", "category": "string", "date": "string", "minutes": "integer"]),
         .init(.focus, "Start the saved timer for a task by stable id.", ["id": "string"]),
         .init(.timer, "Start study countdown, 1–720 minutes. null minutes uses preferred duration. text is optional title.", ["minutes": "integer", "text": "string"]),
         .init(.break, "Start break countdown, 1–720 minutes; null uses 5.", ["minutes": "integer"]),
@@ -180,6 +181,16 @@ final class KaddoToolExecutor {
         if call.name == .resize_timer {
             guard let minutes = a.minutes else { return .init(.needsInput, "How many minutes should the timer be?") }
             return student.performOperation { student.resizeTimer(minutes: minutes) }
+        }
+        if call.name == .edit {
+            guard let id = a.id, student.tasks.contains(where: { $0.id == id }) else {
+                return .init(.needsInput, "Which task would you like to change? Tell me its name or number.")
+            }
+            let title = nonempty(a.text), subject = nonempty(a.category), due = nonempty(a.date)
+            guard title != nil || subject != nil || due != nil || a.minutes != nil else {
+                return .init(.needsInput, "What should I change: the title, due date, minutes, or subject?")
+            }
+            return student.performOperation { student.editTask(id: id, title: title, subject: subject, due: due, minutes: a.minutes) }
         }
         if call.name == .select_session {
             let id: UUID

@@ -67,7 +67,7 @@ The isolated component probe recorded **48 observations**, including guided vali
 
 The native regression run executed **291 XCTest cases: 288 passed, three skipped, zero failures**, plus **seven passing infrastructure tests**. The skipped cases are the opt-in native hotkey and live Ollama tests. No local model inference was substituted for DeepSeek. The separate legacy acceptance run reported **55 test declarations and 74 issues**; its five factory methods still throw `PendingImplementation`, so those failures do not prove the underlying user features fail. Seven infrastructure declarations passed in that run.
 
-Evidence: [native results](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/native-tests.log), [legacy results](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/legacy-acceptance.log), [UI actions](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/ui-actions.json), [speech events](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/ui-speech.jsonl), [48 probe observations](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/probe-results.json).
+Evidence: native results (`native-tests.log`), legacy results (`legacy-acceptance.log`), UI actions (`ui-actions.json`), speech events (`ui-speech.jsonl`), 48 probe observations (`probe-results.json`).
 
 ### Environment and isolation
 
@@ -75,7 +75,7 @@ macOS 26.6.2 (25G83), arm64. A separate QA app linked the freshly tested, unchan
 
 The standard production launch was not used because it hard-codes real user storage. QA launchers and the probe are saved with the report; no product sources were edited. Production Keychain credentials were not accessed by the injected QA settings. The supplied DeepSeek key was not saved, displayed in evidence, or sent to another provider. No DeepSeek request was made because this audit was explicitly scoped to the current app.
 
-Build evidence: [build identity](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/build-identity.json), [source hashes](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/source-manifest.json), [isolated launcher](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/main.swift), [component probe](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/probe.swift), [probe rerun script](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/run-probe.py).
+Build evidence: build identity (`build-identity.json`), source hashes (`source-manifest.json`), isolated launcher (`main.swift`), component probe (`probe.swift`), probe rerun script (`run-probe.py`).
 
 ### Performance observations
 
@@ -88,7 +88,7 @@ Build evidence: [build identity](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/a
 | Research PDF / assignment DOCX / long DOCX | Small fixtures imported in roughly 4–15 ms in probe runs | Parsing/chunking/persistence timing only; native import responsiveness under large-file load unverified. |
 | Live answer latency | Unmeasured | Preferred provider unsupported; no live answer generated. |
 
-Evidence: [timing details](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/timing-summary.json) and the import entries in the probe observations. These single-machine samples establish neither a hardware-wide performance guarantee nor memory/CPU behavior during extended use.
+Evidence: timing details (`timing-summary.json`) and the import entries in the probe observations. These single-machine samples establish neither a hardware-wide performance guarantee nor memory/CPU behavior during extended use.
 
 ## Prioritized weaknesses
 
@@ -100,7 +100,7 @@ Evidence: [timing details](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifac
 
 **Acceptance:** add an explicitly supported DeepSeek provider, protected provider-specific credentials and a successful connection check. Retest real conversation, tool actions, grounded answers, citations, interruption and failure recovery. This is a recommendation for future work; the audit did not implement it.
 
-Evidence: [settings snapshot](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/ui-ai-settings.txt); [AssistantSettings.swift](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/Sources/KaddoCanvas/AssistantSettings.swift:59); [OpenAIAssistantProvider.swift](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/Sources/KaddoCanvas/OpenAIAssistantProvider.swift:9).
+Evidence: settings snapshot (`ui-ai-settings.txt`); [AssistantSettings.swift](../../Sources/KaddoCanvas/AssistantSettings.swift#L59); [OpenAIAssistantProvider.swift](../../Sources/KaddoCanvas/OpenAIAssistantProvider.swift#L9).
 
 ### F02 · High · Oversized submission clears the draft
 
@@ -110,7 +110,7 @@ Evidence: [settings snapshot](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/arti
 
 **Acceptance:** validate before clearing; retain the complete text and focus, show the length limit near the input, and allow editing/resubmission. A 2,000-character input remains accepted; 2,001 characters stay intact after rejection.
 
-Evidence: probe `oversized-input`; [NotesQueryWindowController.swift](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/Sources/KaddoCanvas/NotesQueryWindowController.swift:501).
+Evidence: probe `oversized-input`; [NotesQueryWindowController.swift](../../Sources/KaddoCanvas/NotesQueryWindowController.swift#L501).
 
 ### F03 · High · Existing student plans lack an edit path
 
@@ -120,7 +120,7 @@ Evidence: probe `oversized-input`; [NotesQueryWindowController.swift](/Users/moh
 
 **Acceptance:** provide title/deadline/duration editing through a discoverable interface and natural-language tool path, preserving the task ID and completion state. Ambiguous targets must be clarified and changes must survive restart.
 
-Evidence: probe `/edit task 2 Updated title`; [KaddoTools.swift](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/Sources/KaddoCanvas/KaddoTools.swift:4); [StudentPlanner.swift](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/Sources/KaddoCanvas/StudentPlanner.swift:609).
+Evidence: probe `/edit task 2 Updated title`; [KaddoTools.swift](../../Sources/KaddoCanvas/KaddoTools.swift#L4); [StudentPlanner.swift](../../Sources/KaddoCanvas/StudentPlanner.swift#L609).
 
 ### F04 · Medium · “Today” mixes dates and hides additional items
 
@@ -130,7 +130,7 @@ Evidence: probe `/edit task 2 Updated title`; [KaddoTools.swift](/Users/mohammed
 
 **Acceptance:** separate overdue/today/upcoming work, show each section’s count, prioritize due dates within sections, and expose omitted items through an explicit continuation. Preserve the numbering or stable identifiers used for subsequent actions.
 
-Evidence: probe `today-future` and `today-truncation`; [StudentPlanner.swift](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/Sources/KaddoCanvas/StudentPlanner.swift:293).
+Evidence: probe `today-future` and `today-truncation`; [StudentPlanner.swift](../../Sources/KaddoCanvas/StudentPlanner.swift#L293).
 
 ### F05 · High · Retention wording does not match persistence
 
@@ -140,7 +140,7 @@ Evidence: probe `today-future` and `today-truncation`; [StudentPlanner.swift](/U
 
 **Acceptance:** clearly distinguish temporary action context, locally retained transcripts, saved memories and summaries. State the actual scope of `/forget` and `/profile clear` in the UI/help; verify the advertised deletion/preservation behavior after restart. Do not imply that retained transcripts are absent merely because model requests use a no-store flag.
 
-Evidence: [agent footer snapshot](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/ui-agent-memory.txt); probe `forget-persisted-transcript`; [AgentPlatformWindowController.swift](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/Sources/KaddoCanvas/AgentPlatformWindowController.swift:47); [PetApplicationState.swift](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/Sources/KaddoCanvas/PetApplicationState.swift:258); [StudentPlanner.swift](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/Sources/KaddoCanvas/StudentPlanner.swift:608).
+Evidence: agent footer snapshot (`ui-agent-memory.txt`); probe `forget-persisted-transcript`; [AgentPlatformWindowController.swift](../../Sources/KaddoCanvas/AgentPlatformWindowController.swift#L47); [PetApplicationState.swift](../../Sources/KaddoCanvas/PetApplicationState.swift#L258); [StudentPlanner.swift](../../Sources/KaddoCanvas/StudentPlanner.swift#L608).
 
 ### F06 · Medium · First-run feature discovery requires exploration
 
@@ -150,7 +150,7 @@ Evidence: [agent footer snapshot](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/
 
 **Acceptance:** provide a one-time, dismissible first-use guide with visible actions to plan a day, add coursework and configure AI. Verify first-launch → first saved task with novice students and complete keyboard/VoiceOver checks on the production launcher.
 
-Evidence: [first-run AX](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/ui-first-launch.txt), [first-run image](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/ui-first-launch.png), UI action log.
+Evidence: first-run AX (`ui-first-launch.txt`), first-run image (`ui-first-launch.png`), UI action log.
 
 ### F07 · Medium · Destructive management actions offer no visible recovery
 
@@ -160,7 +160,7 @@ Evidence: [first-run AX](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts
 
 **Acceptance:** offer Undo or a recoverable trash path for saved content; disclose associated routine removal before deleting a prompt. Source revocation should remain immediate and clearly distinguished from deleting saved knowledge. Do not require confirmation for every ordinary planner action.
 
-Evidence: [routine before removal](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/ui-routine-created.txt), [routine after removal](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/artifacts/student-usability-audit/ui-routine-removed.txt); [AgentPlatform.swift](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/Sources/KaddoCanvas/AgentPlatform.swift:344); [AgentPlatformWindowController.swift](/Users/mohammedmoulai/Documents/ChatGPT/Kaddo/Sources/KaddoCanvas/AgentPlatformWindowController.swift:138).
+Evidence: routine before removal (`ui-routine-created.txt`), routine after removal (`ui-routine-removed.txt`); [AgentPlatform.swift](../../Sources/KaddoCanvas/AgentPlatform.swift#L344); [AgentPlatformWindowController.swift](../../Sources/KaddoCanvas/AgentPlatformWindowController.swift#L138).
 
 ### F08 · Low · Empty Word document gets PDF-specific advice
 
@@ -228,6 +228,21 @@ The anchors are: **5** means usable with frequent workarounds or missing central
 Core completion is reduced by the unsupported preferred provider and missing task edits. Discoverability reflects the hidden entry points and composer automation limits. Reliability receives credit for passing persistence, isolation and validation coverage but is reduced by draft loss. Responsiveness receives credit for measured local feedback; live model speed remains unknown. Accessibility receives limited credit for native labels/style tests, with VoiceOver and physical keyboard use still unverified. Retention wording reduces clarity.
 
 The largest expected gains come from enabling and validating the full preferred-provider study journey, adding safe plan editing, preserving rejected drafts, and correcting retention/Today presentation. The projected score also assumes deletion recovery, improved onboarding, appropriate error messages and passing accessibility retests. Gains interact across dimensions; they should not be added as independent points per finding. Even after those fixes, a 10/10 would require broader student testing and longer real-world use.
+
+## Follow-up changes
+
+A later code pass addressed the findings below. It ran in a Linux environment without macOS, so it was checked by a Swift syntax parse of the whole tree and by running the new planner tests on Linux; the macOS build, the full native suite, and the UI have not been re-run against these changes.
+
+| Finding | Change |
+| --- | --- |
+| F01 | DeepSeek is a selectable provider alongside OpenAI and local Ollama. |
+| F02 | An over-limit message stays in the composer, with its current length, so it can be shortened. |
+| F03 | `/edit <task number>` changes a task’s title, due date, minutes, or subject; the assistant can do the same through an edit tool. |
+| F04 | `/today` groups open tasks into Overdue, Due today, Coming up, and No due date, uses `/tasks` numbers, and says how many more exist beyond eight. |
+| F05 | The personal-agent footer, `/help`, and the README state that chat transcripts are saved on this Mac until `/forget`. |
+| F06 | The first message a new student sees lists the main commands; Knowledge Library and Personal agent are in the menu bar menu. |
+| F07 | Removing a source, prompt, routine, or memory asks for confirmation and says what will be lost. |
+| F08 | The empty-document message no longer assumes a scanned PDF. |
 
 ## Limits and next verification
 

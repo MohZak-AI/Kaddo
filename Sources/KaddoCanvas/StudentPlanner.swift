@@ -144,7 +144,7 @@ public final class StudentPlanner: ObservableObject {
         RunLoop.main.add(ticker, forMode: .common)
         if !checkInIfNeeded(), canOfferCheckIn {
             let greeting = profile?.name.map { "Welcome back, \($0)!" } ?? "Welcome back!"
-            say(todaySummary() + "\n\n\(greeting) Type /plan to plan today, or /help for commands.", emotion: .happy)
+            say(todaySummary() + "\n\n\(greeting) Type /plan to plan today, /new to add coursework, or /help for commands.", emotion: .happy)
         }
         tick()
     }
@@ -199,7 +199,7 @@ public final class StudentPlanner: ObservableObject {
         pendingPrompt = "What are your tasks for today?"
         let greeting = profile?.name.map { "\($0), let’s" } ?? "let’s"
         let introduction = acknowledgment.map { $0 + "\n\n" } ?? ""
-        say(introduction + todaySummary() + "\n\n\(greeting) make today a little lighter What are your tasks for today? Answer naturally or use /reply <answer>, separating tasks with semicolons or new lines, or /skip.", emotion: .thinking)
+        say(introduction + todaySummary() + "\n\n\(greeting) make today a little lighter. What are your tasks for today? Answer naturally or use /reply <answer>, separating tasks with semicolons or new lines, or /skip.", emotion: .thinking)
     }
 
     public func tick() {
@@ -291,18 +291,39 @@ public final class StudentPlanner: ObservableObject {
     }
     public func removeReminder(_ id: UUID) { data.reminders.removeAll { $0.id == id }; save() }
 
+    /// Open tasks grouped by urgency. Numbers match /tasks so /done, /focus, /edit and /remove keep working.
     public func todaySummary() -> String {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now())
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today.addingTimeInterval(86_400)
         let open = data.tasks.enumerated().filter { !$0.element.completed }
-        let today = Calendar.current.startOfDay(for: now())
-        let due = open.filter { $0.element.due.map { $0 < today } ?? false }.count
-        let lines = open.prefix(8).map { index, task in
-            "\(index + 1). \(task.title)\(task.subject.isEmpty ? "" : " · \(task.subject)")\(task.due.map { " · due \(dateText($0))" } ?? "")"
+        let dated = open.filter { $0.element.due != nil }
+            .sorted { ($0.element.due ?? today, $0.offset) < ($1.element.due ?? today, $1.offset) }
+        let sections: [(title: String, showsDate: Bool, items: [(offset: Int, element: StudentTask)])] = [
+            ("Overdue", true, dated.filter { ($0.element.due ?? today) < today }),
+            ("Due today", false, dated.filter { ($0.element.due ?? today) >= today && ($0.element.due ?? today) < tomorrow }),
+            ("Coming up", true, dated.filter { ($0.element.due ?? today) >= tomorrow }),
+            ("No due date", false, open.filter { $0.element.due == nil })
+        ]
+        let overdue = sections[0].items.count
+        var lines = ["Today · \(open.count) open \(open.count == 1 ? "task" : "tasks")\(overdue > 0 ? " · \(overdue) overdue" : "")"]
+        if open.isEmpty { lines.append("Your list is clear. Add a task with /new.") }
+        var room = 8
+        for section in sections where !section.items.isEmpty && room > 0 {
+            lines.append("\(section.title) (\(section.items.count))")
+            for item in section.items.prefix(room) {
+                let task = item.element
+                let kind = task.kind == "exam" ? "Exam: " : (task.kind == "assignment" ? "Assignment: " : "")
+                let subject = task.subject.isEmpty ? "" : " · \(task.subject)"
+                let due = section.showsDate ? (task.due.map { " · due \(dateText($0))" } ?? "") : ""
+                lines.append("\(item.offset + 1). \(kind)\(task.title)\(subject)\(due)")
+            }
+            room -= min(room, section.items.count)
         }
-        let weekday = Calendar.current.component(.weekday, from: now())
+        if open.count > 8 { lines.append("…and \(open.count - 8) more. Use /tasks to see everything.") }
+        let weekday = calendar.component(.weekday, from: now())
         let lessons = data.classes.filter { $0.weekday == weekday }.sorted { $0.time < $1.time }
-        return (["Today · \(open.count) open task(s)\(due > 0 ? " · \(due) overdue" : "")"]
-            + (lines.isEmpty ? ["Your list is clear. Add a task with /new."] : lines)
-            + lessons.map { "Class \($0.time) · \($0.title)" }).joined(separator: "\n")
+        return (lines + lessons.map { "Class \($0.time) · \($0.title)" }).joined(separator: "\n")
     }
 
     func dateText(_ date: Date) -> String {
@@ -434,7 +455,7 @@ public struct StudentCommand: Identifiable, Sendable {
         .init(name: "/plan", usage: "/plan", detail: "Plan your day together"),
         .init(name: "/reply", usage: "/reply <answer>", detail: "Answer the current guided question"),
         .init(name: "/ask", usage: "/ask <question>", detail: "Query documents in the selected session with the selected AI provider"),
-        .init(name: "/forget", usage: "/forget", detail: "Clear this app session’s casual conversation memory"),
+        .init(name: "/forget", usage: "/forget", detail: "Clear this chat and its locally saved transcript; planner and saved memories stay"),
         .init(name: "/profile", usage: "/profile", detail: "Review personal details; edit <field>, continue, or clear"),
         .init(name: "/today", usage: "/today", detail: "See tasks and today’s classes"),
         .init(name: "/planner", usage: "/planner", detail: "Read your student overview"),
@@ -443,6 +464,7 @@ public struct StudentCommand: Identifiable, Sendable {
         .init(name: "/exam", usage: "/exam 2026-11-05 Calculus midterm", detail: "Add an exam to prepare for"),
         .init(name: "/tasks", usage: "/tasks", detail: "List tasks and their numbers"),
         .init(name: "/done", usage: "/done 1", detail: "Complete a numbered task"),
+        .init(name: "/edit", usage: "/edit 1 due tomorrow", detail: "Change a task’s title, due date, minutes, or subject"),
         .init(name: "/focus", usage: "/focus 1", detail: "Start the timer for a numbered task"),
         .init(name: "/timer", usage: "/timer 25 Essay draft", detail: "Start a countdown in minutes"),
         .init(name: "/break", usage: "/break 5", detail: "Start a break countdown"),
@@ -516,14 +538,25 @@ extension StudentPlanner {
         return "Happy birthday\(name)! I hope you have a lovely day."
     }
 
+    /// Shown once, before the very first question, so a new student knows what Kaddo can do.
+    static let firstRunGuide = """
+        Welcome to Kaddo, your study companion. Here’s how to get going:
+        • Plan your day: /plan
+        • Add coursework: /new, /assignment, or /exam
+        • Focus: /timer 25
+        • Ask about your documents: press + to add a PDF, Word, text, or Markdown file, then choose a model in Kaddo → AI settings
+        Type /help any time to see every command.
+        """
+
     private func beginProfileQuestion(_ field: ProfileField) {
+        let isFirstRun = data.profile == nil && data.lastCheckIn == nil && data.tasks.isEmpty
         if data.profile == nil { data.profile = UserProfile() }
         data.profile?.lastQuestionDate = now()
         save()
         draft = nil
         step = .profile(field)
         pendingPrompt = field.question
-        say(field.question + "\n" + profileAnswerHint + "\nPersonal details save on this Mac. Relevant details may be used by your selected AI provider.", emotion: .thinking)
+        say((isFirstRun ? Self.firstRunGuide + "\n\n" : "") + field.question + "\n" + profileAnswerHint + "\nPersonal details save on this Mac. Relevant details may be used by your selected AI provider.", emotion: .thinking)
     }
 
     private func handleProfileCommand(_ argument: String) {
@@ -540,10 +573,10 @@ extension StudentPlanner {
             data.profile = UserProfile()
             data.profile?.lastQuestionDate = now()
             save()
-            say("Personal details cleared I’ll leave introductions until tomorrow. Use /profile continue whenever you want.")
+            say("Personal details cleared. I’ll leave introductions until tomorrow. Use /profile continue whenever you want.")
         } else if parts == ["continue"] {
             guard let field = (profile ?? UserProfile()).nextField else {
-                say("We’re all caught up Use /profile edit <field> to change or revisit any detail.")
+                say("We’re all caught up. Use /profile edit <field> to change or revisit any detail.")
                 return
             }
             beginProfileQuestion(field)
@@ -602,9 +635,9 @@ extension StudentPlanner {
         step = nil
         pendingPrompt = nil
         let acknowledgment: String
-        if text == "/skip" { acknowledgment = "No worries, we’ll skip that detail" }
-        else if field == .name { acknowledgment = "Nice to meet you, \(profile?.name ?? text)" }
-        else { acknowledgment = "Got it, I’ll remember that" }
+        if text == "/skip" { acknowledgment = "No worries, we’ll skip that detail." }
+        else if field == .name { acknowledgment = "Nice to meet you, \(profile?.name ?? text)." }
+        else { acknowledgment = "Got it, I’ll remember that." }
         if data.lastCheckIn.map({ Calendar.current.isDate($0, inSameDayAs: now()) }) != true,
            timer == nil || timer?.status == .completed {
             beginDailyPlan(acknowledgment: acknowledgment)
@@ -617,7 +650,7 @@ extension StudentPlanner {
     public func handle(_ input: String) -> Bool {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.hasPrefix("/") else { return false }
-        guard text.count <= 2_000 else { reject("Keep your command to 2,000 characters"); return true }
+        guard text.count <= 2_000 else { reject("Keep your command to 2,000 characters."); return true }
         let parts = text.split(maxSplits: 1, whereSeparator: \.isWhitespace)
         let command = String(parts[0]).lowercased()
         let argument = parts.count == 2 ? String(parts[1]).trimmingCharacters(in: .whitespacesAndNewlines) : ""
@@ -630,16 +663,16 @@ extension StudentPlanner {
             if argument.isEmpty { ask("What task would you like to work on?") }
             else { answerPrompt(argument) }
         case "/reply":
-            guard step != nil else { reject("No planning question yet. Start with /new or /plan, then use /reply <answer>"); return true }
-            guard !argument.isEmpty else { reject("I’m listening use /reply <answer> for the current question, or /cancel."); return true }
+            guard step != nil else { reject("No planning question yet. Start with /new or /plan, then use /reply <answer>."); return true }
+            guard !argument.isEmpty else { reject("I’m listening. Use /reply <answer> for the current question, or /cancel."); return true }
             answerPrompt(argument)
         case "/plan": beginDailyPlan()
         case "/cancel":
             let personal = pendingProfileField != nil
             dismissPersonalQuestion()
             step = nil; draft = nil; pendingPrompt = nil
-            say(personal ? "No worries, we can get to know each other another day Use /profile continue whenever you’re ready."
-                : "no worries, planning cancelled use /new or /plan whenever you’re ready.")
+            say(personal ? "No worries, we can get to know each other another day. Use /profile continue whenever you’re ready."
+                : "No worries, planning is cancelled. Use /new or /plan whenever you’re ready.")
         case "/skip":
             if step == nil { reject("There isn’t a planning question to skip. Try /plan.") }
             else { answerPrompt("/skip") }
@@ -648,11 +681,11 @@ extension StudentPlanner {
             say(todaySummary() + "\n\n\(data.classes.count) weekly classes · \(data.notes.count) quick notes · \(data.cards.count) revision cards\nUse /schedule, /notes, /quiz, or /reminders. Use /help for all commands.")
         case "/help":
             say("Kaddo features · ask naturally or use a shortcut\n\n" + StudentCommand.all.map { "\($0.usage) — \($0.detail)" }.joined(separator: "\n")
-                + "\n\nChat, ask general questions, or request a feature naturally. Relevant replies answer guided questions; unrelated chat keeps them open. Slash commands remain shortcuts. Ask about your documents naturally or use /ask; /cancel leaves a question. /forget clears only this session’s casual chat; /profile clear erases saved personal details. General chat uses the cloud AI provider with your personal key or selected local Ollama. Cloud document questions send relevant selected-session excerpts. Common actions, commands, and greetings work offline. Timers and reminders alert while Kaddo is running; countdowns include time asleep. Planner items and your optional profile save locally; timers do not survive quitting.")
+                + "\n\nChat, ask general questions, or request a feature naturally. Relevant replies answer guided questions; unrelated chat keeps them open. Slash commands remain shortcuts. Ask about your documents naturally or use /ask; /cancel leaves a question. /forget clears this chat, its transcript saved on this Mac, and pending memory suggestions; your planner, documents, and saved memories stay. /profile clear erases saved personal details and also clears the chat. General chat uses the cloud AI provider with your personal key or selected local Ollama. Cloud document questions send relevant selected-session excerpts. Common actions, commands, and greetings work offline. Timers and reminders alert while Kaddo is running; countdowns include time asleep. Planner items, your optional profile, and each session’s chat transcript save locally on this Mac; timers do not survive quitting.")
         case "/task":
             guard !argument.isEmpty else { reject("Use /task Read chapter 3, or /new for guided setup."); return true }
             data.tasks.append(StudentTask(title: argument, due: Calendar.current.startOfDay(for: now()), minutes: defaultFocusMinutes))
-            save(); say("nice, saved it! Added: \(argument). Use /tasks to see its number, then /focus <number>.", emotion: .happy)
+            save(); say("Nice, saved it! Added: \(argument). It’s task \(data.tasks.count) — use /focus \(data.tasks.count) to start, or /edit \(data.tasks.count) to change it.", emotion: .happy)
         case "/assignment", "/exam":
             let values = argument.split(maxSplits: 1, whereSeparator: \.isWhitespace)
             guard values.count == 2, let date = parseDate(String(values[0])) else {
@@ -677,6 +710,7 @@ extension StudentPlanner {
                 data.tasks[number - 1].completed = true; save()
                 say("Finished: \(task.title)! What’s next? Try /tasks or take /break 5.", emotion: .celebrating)
             }
+        case "/edit": editTask(command: argument)
         case "/timer", "/break":
             let values = argument.split(maxSplits: 1, whereSeparator: \.isWhitespace)
             let minutes = values.first.map { parseMinutes(String($0)) } ?? (command == "/break" ? 5 : defaultFocusMinutes)
@@ -688,7 +722,7 @@ extension StudentPlanner {
         case "/status":
             let status = timer.map { "\($0.title) · \($0.clockText) remaining · \($0.status.rawValue)" } ?? "No timer running. Try /timer 25."
             let hint = pendingProfileField != nil ? profileAnswerHint
-                : "Use /reply <answer>, /skip, or /cancel. Relevant replies answer this question; unrelated chat keeps it open"
+                : "Use /reply <answer>, /skip, or /cancel. Relevant replies answer this question; unrelated chat keeps it open."
             say(status + (pendingPrompt.map { "\n\n\(pendingProfileField != nil ? "Personal" : "Planning") question: \($0)\n\(hint)" } ?? ""))
         case "/sound":
             guard ["on", "off"].contains(argument.lowercased()) else { reject("Use /sound on or /sound off."); return true }
@@ -789,7 +823,7 @@ extension StudentPlanner {
             guard var task = draft else { return }
             task.minutes = minutes; data.tasks.append(task); save()
             draft = nil; step = nil; pendingPrompt = nil
-            say("nice, one thing lined up Added: \(task.title) · \(minutes) min. Ready to begin? Use /focus \(data.tasks.count).", emotion: .happy)
+            say("Nice, one thing lined up. Added: \(task.title) · \(minutes) min. Ready to begin? Use /focus \(data.tasks.count).", emotion: .happy)
         case nil: break
         }
     }
@@ -833,6 +867,65 @@ extension StudentPlanner {
         }
         data.classes.append(StudentClass(title: parts[2], weekday: weekday, time: parts[1])); save()
         say("Class saved: \(parts[0]) \(parts[1]) · \(parts[2]). Check /schedule.", emotion: .happy)
+    }
+
+    private func editTask(command argument: String) {
+        let usage = "Use /edit <task number> followed by title <new title>, due <today, tomorrow, YYYY-MM-DD, or none>, minutes <1–720>, or subject <name or none>. For example: /edit 1 due tomorrow."
+        let parts = argument.split(maxSplits: 2, whereSeparator: \.isWhitespace).map(String.init)
+        guard parts.count == 3, let number = Int(parts[0]) else { reject(usage); return }
+        guard data.tasks.indices.contains(number - 1) else {
+            reject("Task \(number) wasn’t found. Check /tasks for its number. Your planner hasn’t changed."); return
+        }
+        let id = data.tasks[number - 1].id
+        let value = parts[2].trimmingCharacters(in: .whitespacesAndNewlines)
+        switch parts[1].lowercased() {
+        case "title", "name": editTask(id: id, title: value)
+        case "due", "date", "deadline": editTask(id: id, due: value)
+        case "subject", "course": editTask(id: id, subject: value)
+        case "minutes", "mins", "min", "duration":
+            guard let minutes = parseMinutes(value) else {
+                reject("Choose a whole number from 1–720 minutes. Your task hasn’t changed."); return
+            }
+            editTask(id: id, minutes: minutes)
+        default: reject(usage)
+        }
+    }
+
+    /// Edits keep the task’s identity and completion state. Nothing changes unless every supplied value is valid.
+    func editTask(id: UUID, title: String? = nil, subject: String? = nil, due: String? = nil, minutes: Int? = nil) {
+        guard let index = data.tasks.firstIndex(where: { $0.id == id }) else {
+            reject("That task wasn’t found. Check /tasks for its number. Your planner hasn’t changed."); return
+        }
+        guard title != nil || subject != nil || due != nil || minutes != nil else {
+            reject("Tell me what to change: the title, due date, minutes, or subject."); return
+        }
+        var task = data.tasks[index]
+        if let title {
+            let cleaned = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !cleaned.isEmpty else { reject("A task needs a title. Your task hasn’t changed."); return }
+            task.title = cleaned
+        }
+        if let subject {
+            let cleaned = subject.trimmingCharacters(in: .whitespacesAndNewlines)
+            task.subject = ["none", "clear"].contains(cleaned.lowercased()) ? "" : cleaned
+        }
+        if let due {
+            let cleaned = due.trimmingCharacters(in: .whitespacesAndNewlines)
+            if ["none", "clear"].contains(cleaned.lowercased()) { task.due = nil }
+            else if let date = parseDate(cleaned) { task.due = date }
+            else { reject("I couldn’t read that date. Use today, tomorrow, YYYY-MM-DD, or none. Your task hasn’t changed."); return }
+        }
+        if let minutes {
+            guard (1...720).contains(minutes) else {
+                reject("Choose a whole number from 1–720 minutes. Your task hasn’t changed."); return
+            }
+            task.minutes = minutes
+        }
+        data.tasks[index] = task
+        save()
+        let details = (task.subject.isEmpty ? "" : " · \(task.subject)") + " · \(task.minutes) min"
+            + (task.due.map { " · due \(dateText($0))" } ?? " · no due date")
+        say("Updated task \(index + 1): \(task.title)\(details).", emotion: .happy)
     }
 
     private func removeItem(_ argument: String) {

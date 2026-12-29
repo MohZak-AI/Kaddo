@@ -91,7 +91,7 @@ clarification, duplicates/retry, cancellation, persistence failures, Keychain in
 Responses API requests, selected-session cloud excerpts, citation rejection, and memory limits.
 These use isolated planner state and mock HTTP; they do not spend API credits.
 
-For live acceptance, configure a personal key in + → AI settings, test the connection,
+For live acceptance, configure a personal key in Kaddo → AI settings…, test the connection,
 ask a general question in English and Arabic, start and pause a timer naturally, clarify
 an ambiguous task name, and ask about an imported document. Verify the cloud indicator
 and sources. Select local Ollama explicitly and repeat with an installed local model.

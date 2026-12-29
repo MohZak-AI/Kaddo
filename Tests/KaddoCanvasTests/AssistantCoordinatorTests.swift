@@ -305,4 +305,40 @@ final class AssistantCoordinatorTests: XCTestCase {
         XCTAssertEqual(requests.count, 1)
         XCTAssertFalse(try requests.flatMap(\.input).map { try $0.jsonString() }.joined().contains("Private document answer"))
     }
+
+    @MainActor
+    func testEditToolChangesOnlySuppliedFieldsAndAsksWhenIncomplete() throws {
+        let state = PetApplicationState()
+        let executor = KaddoToolExecutor(state: state)
+        state.student.handle("/task Read chapter 3")
+        let original = try XCTUnwrap(state.student.tasks.first)
+
+        XCTAssertEqual(executor.execute(.init(name: .edit, arguments: .init(text: "Read chapter 4", id: original.id))).status, .success)
+        var edited = try XCTUnwrap(state.student.tasks.first)
+        XCTAssertEqual(edited.title, "Read chapter 4")
+        XCTAssertEqual(edited.id, original.id)
+        XCTAssertEqual(edited.due, original.due)
+        XCTAssertEqual(edited.minutes, original.minutes)
+
+        // Missing or unknown targets and empty edits ask instead of guessing.
+        XCTAssertEqual(executor.execute(.init(name: .edit, arguments: .init(text: "Orphan"))).status, .needsInput)
+        XCTAssertEqual(executor.execute(.init(name: .edit, arguments: .init(text: "Orphan", id: UUID()))).status, .needsInput)
+        XCTAssertEqual(executor.execute(.init(name: .edit, arguments: .init(id: original.id))).status, .needsInput)
+        // Invalid values fail without changing anything.
+        XCTAssertEqual(executor.execute(.init(name: .edit, arguments: .init(id: original.id, date: "2026-02-30"))).status, .failure)
+        XCTAssertEqual(executor.execute(.init(name: .edit, arguments: .init(minutes: 0, id: original.id))).status, .failure)
+        XCTAssertEqual(state.student.tasks, [edited])
+
+        // Plain-language edits work offline and never create a second task.
+        let coordinator = AssistantCoordinator(state: state)
+        XCTAssertTrue(coordinator.respondLocally(to: "rename task 1 to Read chapter 5"))
+        XCTAssertTrue(coordinator.respondLocally(to: "set task 1 to 40 minutes"))
+        XCTAssertTrue(coordinator.respondLocally(to: "move task 1 to tomorrow"))
+        edited = try XCTUnwrap(state.student.tasks.first)
+        XCTAssertEqual(state.student.tasks.count, 1)
+        XCTAssertEqual(edited.id, original.id)
+        XCTAssertEqual(edited.title, "Read chapter 5")
+        XCTAssertEqual(edited.minutes, 40)
+        XCTAssertGreaterThan(try XCTUnwrap(edited.due), try XCTUnwrap(original.due))
+    }
 }

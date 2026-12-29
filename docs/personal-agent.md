@@ -1,6 +1,6 @@
 # Kaddo personal agent
 
-Open **+ → Personal agent…** for Memories, Sources, Prompts, and Routines.
+Open **Personal agent…** from the **Kaddo** menu in the macOS menu bar for Memories, Sources, Prompts, and Routines.
 The floating companion keeps its existing controls and providers. Conversation now uses a
 shared warm, natural voice; offline replies and planner messages no longer append mascot
 signoffs or smileys automatically.

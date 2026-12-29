@@ -42,7 +42,7 @@ output items, including opaque reasoning items, are replayed during tool continu
 Requests and responses are cancellable and bounded. Authentication, model availability,
 rate limits, and connection problems have actionable messages; service bodies are not logged.
 
-**+ → AI settings** contains provider selection, masked key entry, save/remove controls,
+**Kaddo → AI settings…** (in the macOS menu bar) contains provider selection, masked key entry, save/remove controls,
 model setting, and connection test. Production credentials use macOS Keychain; tests
 inject an in-memory credential store. UserDefaults stores only provider/model preferences.
 Saving a key selects OpenAI. Removing it leaves provider selection explicit. First launch

@@ -287,4 +287,25 @@ final class AgentPlatformTests: XCTestCase {
         let after = try XCTUnwrap(schedule.next(after: before, calendar: calendar))
         XCTAssertTrue(after > before); XCTAssertEqual(calendar.component(.day, from: after), 8)
     }
+
+    func testRemovalConfirmationsNameTheItemAndSayWhatIsLost() {
+        let id = UUID()
+        let source = PendingRemoval.source(id, name: "Course site")
+        XCTAssertEqual(source.title, "Remove access to “Course site”?")
+        XCTAssertEqual(source.confirmLabel, "Remove access")
+        XCTAssertTrue(source.message.contains("stop reading this source"))
+
+        let unused = PendingRemoval.workflow(id, name: "Weekly review", routines: 0)
+        XCTAssertEqual(unused.title, "Delete the prompt “Weekly review”?")
+        XCTAssertEqual(unused.message, "This can’t be undone.")
+        XCTAssertEqual(PendingRemoval.workflow(id, name: "Weekly review", routines: 1).message,
+                       "This also removes 1 scheduled routine that uses it. This can’t be undone.")
+        XCTAssertEqual(PendingRemoval.workflow(id, name: "Weekly review", routines: 2).message,
+                       "This also removes 2 scheduled routines that use it. This can’t be undone.")
+
+        let routine = PendingRemoval.routine(id, name: "Weekly review")
+        XCTAssertEqual(routine.title, "Remove the routine for “Weekly review”?")
+        XCTAssertEqual(routine.confirmLabel, "Remove routine")
+        XCTAssertTrue(routine.message.contains("The prompt itself stays"))
+    }
 }

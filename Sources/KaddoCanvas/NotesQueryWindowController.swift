@@ -577,8 +577,10 @@ public final class NotesQueryWindowController: NSWindowController, NSWindowDeleg
         state.activity.dismissPreview()
         presentation.showsControls = false
         guard input.count <= 2_000 else {
+            // Give the draft back: clearing a long message would make the student retype it.
+            presentation.query = input
             state.currentEmotion = .idle
-            state.speechBubbleText = "Keep your message to 2,000 characters."
+            state.speechBubbleText = "Keep your message to 2,000 characters. It’s \(input.count) now; your text is still in the box to shorten."
             return
         }
         if coordinator.respondToSessionNavigation(input) { return }

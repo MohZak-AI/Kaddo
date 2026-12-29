@@ -57,6 +57,9 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         menu.addItem(.separator())
         menu.addItem(withTitle: "Chat & Commands…", action: #selector(askNotes), keyEquivalent: "")
             .target = self
+        menu.addItem(withTitle: "Knowledge Library…", action: #selector(showKnowledge), keyEquivalent: "")
+            .target = self
+        menu.addItem(withTitle: "Personal agent…", action: #selector(showAgent), keyEquivalent: "").target = self
         menu.addItem(withTitle: "AI settings…", action: #selector(showAISettings), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Sprite Credits…", action: #selector(showCredits), keyEquivalent: "")
             .target = self
@@ -76,6 +79,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     @objc private func showAISettings() { queryWindow?.presentAISettings() }
 
     @objc private func showKnowledge() { queryWindow?.presentKnowledgeLibrary() }
+
+    @objc private func showAgent() { queryWindow?.presentAgentPlatform() }
 
     @objc private func askNotes() { queryWindow?.present() }
 
