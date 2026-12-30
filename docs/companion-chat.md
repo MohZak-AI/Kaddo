@@ -124,6 +124,16 @@ characters and general answers 12,000. `/forget` clears compacted context, retai
 transcripts, pending compactions, and assistant clarifications while preserving planner items
 and its guided question. `/profile clear` also clears personalized conversational context.
 
+## Reading the screen on request
+
+`/screen [question]`, natural requests such as “look at my screen” or “what’s on my screen?”, and **Kaddo → Look at my screen…** all run the same one-off flow, handled before local replies and model routing:
+
+1. `ScreenContext.question(in:)` recognises the request and extracts the question (default: “What is on my screen?”). Refusals such as “don’t look at my screen” are not treated as requests.
+2. `ScreenReader` captures the display holding the frontmost window with ScreenCaptureKit (macOS 14+), leaving Kaddo’s own windows out, and recognises text with the same on-device Vision OCR used for scanned documents. The image is never written to disk.
+3. The cleaned text, capped at 6,000 characters and labelled as untrusted data, is passed to `AssistantCoordinator.answer(_:sourceIDs:screenContext:)` as an extra message for that single turn. Knowledge-save shortcuts and automatic library grounding are skipped for that turn.
+
+Missing Screen Recording permission, an older macOS, an unreadable screen, and a capture failure each produce a plain-language message instead of a model call. There is no model-callable screen tool and no timer: the screen is read only when the student asks.
+
 ## Validation
 
 Native tests cover direct offline actions, keyboard submission, chat/action distinctions,

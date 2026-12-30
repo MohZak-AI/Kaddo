@@ -588,6 +588,10 @@ public final class NotesQueryWindowController: NSWindowController, NSWindowDeleg
             let parts = input.split(maxSplits: 1, whereSeparator: \.isWhitespace)
             let command = String(parts[0]).lowercased()
             let argument = parts.count > 1 ? String(parts[1]) : ""
+            if command == ScreenContext.command {
+                startScreenLook(input: input, question: ScreenContext.question(in: input) ?? ScreenContext.defaultQuestion)
+                return
+            }
             if command == "/ask" {
                 state.student.prepareForCommand(command)
                 guard !argument.isEmpty else {
@@ -610,6 +614,10 @@ public final class NotesQueryWindowController: NSWindowController, NSWindowDeleg
         if sourceIDs != nil {
             assistant.retainDocumentConversation(after: input)
             startResponse(input: input, sourceIDs: sourceIDs)
+            return
+        }
+        if let question = ScreenContext.question(in: input) {
+            startScreenLook(input: input, question: question)
             return
         }
         if companion.respondLocally(to: input) { return }
@@ -681,6 +689,66 @@ public final class NotesQueryWindowController: NSWindowController, NSWindowDeleg
                 if self.coordinator.canRetry, !Task.isCancelled {
                     self.presentation.retryTitle = "Try again"
                     self.presentation.retryAction = { [weak self] in self?.retryAssistant() }
+                }
+            }
+            if !Task.isCancelled, self.responseActivityID == activityID {
+                self.finishResponseActivity(activityID)
+                self.answerRequest = nil
+            } else if self.state.foregroundOperationID == operationID {
+                self.answerRequest = nil
+            }
+            self.state.finishForegroundOperation(operationID)
+        }
+    }
+
+    /// Opens the chat and looks at the screen, as if the student had typed /screen.
+    public func presentScreenLook() {
+        present()
+        submitInput(ScreenContext.command)
+    }
+
+    /// Reads the text on the screen once, because the student asked, and answers about it.
+    private func startScreenLook(input: String, question: String) {
+        let operationID = state.foregroundOperationID ?? state.beginForegroundOperation()
+        lastQuestion = input
+        responseOutcome = .success
+        let activityID = state.activity.begin(title: "Screen")
+        responseActivityID = activityID
+        state.currentEmotion = .thinking
+        state.speechBubbleText = ScreenContext.lookingMessage
+        presentation.retryTitle = nil
+        presentation.retryAction = nil
+        let target = ScreenReader.currentTarget()
+        let hasModel = settings.provider.isCloud || !presentation.modelName.isEmpty
+        answerRequest = Task { [weak self] in
+            let reading = await ScreenReader.read(displayID: target.displayID, appName: target.appName)
+            guard !Task.isCancelled, let self else { return }
+            if case .text(let text, let appName) = reading,
+               let block = ScreenContext.block(text: text, appName: appName) {
+                if hasModel {
+                    self.state.speechBubbleText = "Let me think…"
+                    await self.coordinator.answer(question, screenContext: block)
+                    if self.coordinator.canRetry, !Task.isCancelled {
+                        self.presentation.retryTitle = "Try again"
+                        self.presentation.retryAction = { [weak self] in self?.retryAssistant() }
+                    }
+                } else {
+                    self.state.currentEmotion = .idle
+                    self.responseOutcome = .needsInput
+                    self.state.speechBubbleText = ScreenContext.modelNeeded(preview: text)
+                }
+            } else {
+                var outcome = reading
+                if case .text = reading { outcome = .nothingReadable }
+                self.state.currentEmotion = .idle
+                self.responseOutcome = outcome == .failed ? .failure : .needsInput
+                self.state.speechBubbleText = outcome.message
+                if outcome == .failed || outcome == .nothingReadable {
+                    self.presentation.retryTitle = "Try again"
+                    self.presentation.retryAction = { [weak self] in
+                        self?.presentation.query = input
+                        self?.submit()
+                    }
                 }
             }
             if !Task.isCancelled, self.responseActivityID == activityID {

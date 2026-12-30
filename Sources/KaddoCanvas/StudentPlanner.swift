@@ -455,6 +455,7 @@ public struct StudentCommand: Identifiable, Sendable {
         .init(name: "/plan", usage: "/plan", detail: "Plan your day together"),
         .init(name: "/reply", usage: "/reply <answer>", detail: "Answer the current guided question"),
         .init(name: "/ask", usage: "/ask <question>", detail: "Query documents in the selected session with the selected AI provider"),
+        .init(name: "/screen", usage: "/screen What does this error mean?", detail: "Let Kaddo read what is on your screen right now"),
         .init(name: "/forget", usage: "/forget", detail: "Clear this chat and its locally saved transcript; planner and saved memories stay"),
         .init(name: "/profile", usage: "/profile", detail: "Review personal details; edit <field>, continue, or clear"),
         .init(name: "/today", usage: "/today", detail: "See tasks and today’s classes"),

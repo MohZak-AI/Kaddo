@@ -55,9 +55,19 @@ Kaddo lives in the macOS menu bar. Choose **Kaddo → Chat & Commands…** and t
 | `/edit 1 due tomorrow` | Change a task’s title, due date, minutes, or subject |
 | `/focus 1` or `/timer 25` | Start a focus countdown |
 | `/done 1` | Complete a task |
+| `/screen What does this error mean?` | Let Kaddo read the text on your screen right now and help with it |
 | `/help` | List every command |
 
 Press **+** in the composer to add a PDF, Word, text, or Markdown file, then ask about it. Document questions need a model chosen in **Kaddo → AI settings…**. The Knowledge Library and the personal agent open from the same **Kaddo** menu.
+
+#### Letting Kaddo see your screen
+
+Type `/screen` with a question, say “look at my screen”, or choose **Kaddo → Look at my screen…**. Kaddo reads the text that is visible on the screen you are working on and answers with it in mind.
+
+- The first time, macOS asks for permission. Allow Kaddo under **System Settings → Privacy & Security → Screen & System Audio Recording**, then reopen Kaddo. Because local builds are ad-hoc signed, macOS may ask again after you rebuild the app.
+- It needs macOS 14 or later and a model chosen in **Kaddo → AI settings…**.
+- Kaddo reads text only. It does not interpret pictures, diagrams, or video, and its own windows are left out.
+- It looks only when you ask. Kaddo does not watch your screen in the background, and regular automatic check-ins are not included yet.
 
 ## Verify
 
@@ -73,7 +83,7 @@ The scripts keep build products and caches in `.build/`. See the [test plan](doc
 
 Planner data is stored under `~/Library/Application Support/Kaddo/`. The knowledge library is local SQLite. Chat transcripts are saved on this Mac, in that local database, until you clear a chat with `/forget`.
 
-When a cloud model is selected, the user message and relevant bounded context are sent to that provider. Embeddings use local Ollama. See the [knowledge-library guide](docs/knowledge-library.md) for the detailed boundaries.
+When a cloud model is selected, the user message and relevant bounded context are sent to that provider. When you ask Kaddo to look at your screen, the screenshot is used once to read its text and is never saved; the recognised text (up to 6,000 characters) goes to the selected model like any other message, so with a cloud model it leaves this Mac. Close anything private before you ask. Embeddings use local Ollama. See the [knowledge-library guide](docs/knowledge-library.md) for the detailed boundaries.
 
 ## Explore the code
 

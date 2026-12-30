@@ -57,6 +57,8 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         menu.addItem(.separator())
         menu.addItem(withTitle: "Chat & Commands…", action: #selector(askNotes), keyEquivalent: "")
             .target = self
+        menu.addItem(withTitle: "Look at my screen…", action: #selector(lookAtScreen), keyEquivalent: "")
+            .target = self
         menu.addItem(withTitle: "Knowledge Library…", action: #selector(showKnowledge), keyEquivalent: "")
             .target = self
         menu.addItem(withTitle: "Personal agent…", action: #selector(showAgent), keyEquivalent: "").target = self
@@ -83,6 +85,7 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
     @objc private func showAgent() { queryWindow?.presentAgentPlatform() }
 
     @objc private func askNotes() { queryWindow?.present() }
+    @objc private func lookAtScreen() { queryWindow?.presentScreenLook() }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         for item in menu.items {
